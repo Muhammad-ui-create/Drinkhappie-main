@@ -3098,12 +3098,18 @@
       if (!cartPriceEl || !subSaveBtn || !subSavePrice) return;
       var discountPct = parseInt(subSaveBtn.dataset.discount) || 20;
 
+      // Use the selected variant's real subscription price. The displayed cart price can be a sale
+      // price, and the automatic sale discounts don't apply to subscriptions.
       function updateSubPrice() {
-        var priceText = cartPriceEl.textContent.trim().replace(/[^0-9.]/g, '');
-        var priceCents = Math.round(parseFloat(priceText) * 100);
-        if (isNaN(priceCents) || priceCents <= 0) return;
-        var subCents = Math.round(priceCents * (100 - discountPct) / 100);
-        subSavePrice.textContent = '$' + (subCents / 100).toFixed(2);
+        if (!cartInput) return;
+        var variant = productVariants.find(function (v) { return String(v.id) === String(cartInput.value); });
+        if (!variant) return;
+        var planId = String(subSaveBtn.dataset.planId);
+        var allocs = variant.selling_plan_allocations || [];
+        var alloc = allocs.find(function (a) { return String(a.selling_plan_id) === planId; }) || allocs[0];
+        var subCents = alloc ? alloc.price : Math.round(variant.price * (100 - discountPct) / 100);
+        var text = '$' + (subCents / 100).toFixed(2);
+        if (subSavePrice.textContent !== text) subSavePrice.textContent = text;
       }
 
       updateSubPrice();
@@ -3141,9 +3147,22 @@
         e.preventDefault();
         
         const addToCartText = document.getElementById('add-to-cart-text');
-        const originalText = addToCartText ? addToCartText.textContent : '';
+        // Show "ADDING..." next to the label instead of overwriting it: the label holds #cart-price,
+        // which has to survive so the price keeps updating when the strength or size changes.
+        let addingLabel = null;
         addToCartBtn.disabled = true;
-        if (addToCartText) addToCartText.textContent = 'ADDING...';
+        if (addToCartText) {
+          addingLabel = document.createElement('span');
+          addingLabel.textContent = 'ADDING...';
+          addToCartText.style.display = 'none';
+          addToCartText.parentNode.insertBefore(addingLabel, addToCartText);
+        }
+        function restoreAddToCartText() {
+          addToCartBtn.disabled = false;
+          if (addingLabel && addingLabel.parentNode) addingLabel.parentNode.removeChild(addingLabel);
+          addingLabel = null;
+          if (addToCartText) addToCartText.style.display = '';
+        }
         
         const formData = new FormData(productForm);
         
@@ -3166,8 +3185,7 @@
           return response.json();
         })
         .then(function(data) {
-          addToCartBtn.disabled = false;
-          if (addToCartText) addToCartText.textContent = originalText;
+          restoreAddToCartText();
           
           if (data.status) {
             // Error occurred
@@ -3186,8 +3204,7 @@
         })
         .catch(function(error) {
           console.error('Add to cart error:', error);
-          addToCartBtn.disabled = false;
-          if (addToCartText) addToCartText.textContent = originalText;
+          restoreAddToCartText();
           alert('Could not add to cart. Please try again.');
         });
       });
