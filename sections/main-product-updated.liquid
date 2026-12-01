@@ -1308,6 +1308,64 @@
     margin-bottom: 12px;
   }
   .low-stock-badge svg { flex: none; }
+  .low-stock-badge[hidden] { display: none; }
+
+  /* SOLD OUT STATES */
+  .size-option.is-out, .thc-strength-option.is-out {
+    position: relative;
+    color: #8b8b8b;
+    background: #f1f1f1;
+    text-decoration: line-through;
+    overflow: visible;
+  }
+  .size-option.is-out::after, .thc-strength-option.is-out::after {
+    content: "SOLD OUT";
+    position: absolute;
+    top: -10px;
+    right: -7px;
+    display: inline-block;
+    text-decoration: none;
+    background: #4a4a4a;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+  .add-to-cart-button.is-sold-out,
+  .add-to-cart-button.is-sold-out:hover { background: #6b6b6b; opacity: 1; transform: none; }
+  .add-to-cart-button.is-sold-out #add-to-cart-text,
+  .add-to-cart-button.is-sold-out #atc-spooky-line { display: none !important; }
+  .hb-soldout-label { display: none; }
+  .add-to-cart-button.is-sold-out .hb-soldout-label { display: inline; }
+  .hb-soldout-note {
+    background: #fff;
+    border: 1.5px solid #E5B8AC;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 0 0 18px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #1a1a1a;
+  }
+  .hb-soldout-note[hidden], .hb-soldout-note [hidden] { display: none; }
+  .hb-soldout-note strong { color: #B3564D; }
+  .hb-soldout-note a, .hb-soldout-note button {
+    display: inline-block;
+    margin: 10px 8px 0 0;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #962F80;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
   .low-stock-badge strong { font-weight: 800; }
 
   /* PAYMENT ICONS */
@@ -1891,12 +1949,13 @@
                 assign _ls_qty = _ls_v.inventory_quantity
               endif
             -%}
-            {% if _ls_qty > 0 and _ls_qty <= 20 %}
-              <div class="low-stock-badge" data-low-stock>
+            {%- assign _ls_show = false -%}
+            {%- if _ls_qty > 0 and _ls_qty <= 20 -%}{%- assign _ls_show = true -%}{%- endif -%}
+              <div class="low-stock-badge" data-low-stock {% unless _ls_show %}hidden{% endunless %}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-                Low stock &mdash; only <strong>&nbsp;{{ _ls_qty }}&nbsp;</strong> packs left. Order soon
+                <span data-low-stock-text>Low stock &mdash; only <strong>&nbsp;{{ _ls_qty }}&nbsp;</strong> {% if _ls_qty == 1 %}pack{% else %}packs{% endif %} left. Order soon</span>
               </div>
-            {% elsif product.handle == 'happie-social-4-pack' %}
+            {% if _ls_show == false and _ls_qty != 0 and product.handle == 'happie-social-4-pack' %}
               <div class="low-stock-badge" data-selling-fast>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
                 Selling fast &mdash; a customer favorite
@@ -2310,8 +2369,26 @@
                   <span id="cart-price">{{ product.selected_or_first_available_variant.price | money }}</span></span
                 >
                 {%- unless hb_is_fungi -%}<span id="atc-spooky-line" style="display:none;"></span>{%- endunless -%}
+                <span class="hb-soldout-label">SOLD OUT</span>
               </button>
             </form>
+
+            {%- comment -%} Sold-out note, shown by hbUpdateStock(). Counts are live inventory. {%- endcomment -%}
+            <div class="hb-soldout-note" id="hb-soldout-note" hidden>
+              <div><strong id="hb-soldout-title"></strong> <span id="hb-soldout-text"></span></div>
+              {%- if product.handle == 'cheery-cherry' or product.handle == 'cheery-cherry-happier' -%}
+                {%- assign hb_vp = all_products['happie-10mg-variety-pack-12-pack'] -%}
+                {%- if hb_vp and hb_vp.available -%}
+                  {%- assign hb_vpv = hb_vp.selected_or_first_available_variant -%}
+                  <div data-cherry10 hidden>
+                    Last of the 10mg Cherry: the only cans left are in our 10mg Variety 12-Pack
+                    {%- if hb_vpv.inventory_management == 'shopify' and hb_vpv.inventory_policy == 'deny' and hb_vpv.inventory_quantity > 0 and hb_vpv.inventory_quantity <= 20 %} &mdash; only <strong>{{ hb_vpv.inventory_quantity }}</strong> {% if hb_vpv.inventory_quantity == 1 %}pack{% else %}packs{% endif %} left{% endif -%}.
+                    <br><a href="{{ hb_vp.url }}">Get the 10mg Variety Pack</a>
+                  </div>
+                {%- endif -%}
+              {%- endif -%}
+              <button type="button" id="hb-soldout-switch" hidden></button>
+            </div>
 
             {% if product.selling_plan_groups.size > 0 %}
               {% assign first_plan = product.selling_plan_groups.first.selling_plans.first %}
@@ -2865,6 +2942,92 @@
       };
     }
     
+    // Real stock per variant (-1 = not tracked or allowed to oversell)
+    var hbStock = { {%- for v in product.variants -%}"{{ v.id }}": {% if v.inventory_management == 'shopify' and v.inventory_policy == 'deny' %}{{ v.inventory_quantity }}{% else %}-1{% endif %}{% unless forloop.last %}, {% endunless %}{%- endfor -%} };
+
+    // Keep the sold-out state, low-stock count and option labels in step with the selected variant
+    function hbUpdateStock() {
+      var btn = document.getElementById('add-to-cart-btn');
+      if (!btn || !cartInput) return;
+      var variant = productVariants.find(function (v) { return String(v.id) === String(cartInput.value); });
+      if (!variant) return;
+      var selected = getSelectedOptions();
+
+      function opts(v) { return [v.option1, v.option2, v.option3]; }
+      function anyAvailable(value) {
+        return productVariants.some(function (v) { return v.available && opts(v).indexOf(value) !== -1; });
+      }
+      document.querySelectorAll('.thc-strength-option').forEach(function (b) {
+        b.classList.toggle('is-out', !anyAvailable(b.getAttribute('data-strength-value')));
+      });
+      document.querySelectorAll('.size-option').forEach(function (b) {
+        var direct = b.getAttribute('data-variant-id');
+        var v = direct
+          ? productVariants.find(function (x) { return String(x.id) === String(direct); })
+          : findVariantByOptions(b.getAttribute('data-size-value'), selected.strength);
+        b.classList.toggle('is-out', !!v && !v.available);
+      });
+
+      var out = !variant.available;
+      btn.classList.toggle('is-sold-out', out);
+      btn.disabled = out;
+      var sub = document.getElementById('subscribe-save-btn');
+      if (sub) sub.style.display = out ? 'none' : '';
+
+      var badge = document.querySelector('[data-low-stock]');
+      if (badge) {
+        var qty = hbStock[String(variant.id)];
+        var show = !out && qty > 0 && qty <= 20;
+        badge.hidden = !show;
+        if (show) {
+          var bt = badge.querySelector('[data-low-stock-text]');
+          if (bt) bt.innerHTML = 'Low stock &mdash; only <strong>&nbsp;' + qty + '&nbsp;</strong> ' + (qty === 1 ? 'pack' : 'packs') + ' left. Order soon';
+        }
+      }
+      var fast = document.querySelector('[data-selling-fast]');
+      if (fast) fast.style.display = out ? 'none' : '';
+
+      var note = document.getElementById('hb-soldout-note');
+      if (!note) return;
+      note.hidden = !out;
+      if (!out) return;
+      var strength = selected.strength;
+      var title = document.getElementById('hb-soldout-title');
+      var text = document.getElementById('hb-soldout-text');
+      var sw = document.getElementById('hb-soldout-switch');
+      var name = {{ product.title | json }};
+      var strengthGone = strength && !anyAvailable(strength);
+      var allGone = !productVariants.some(function (v) { return v.available; });
+      var nice = strength ? ' ' + String(strength).toLowerCase() : '';
+      title.textContent = allGone ? name + ' is sold out.' : strengthGone ? name + nice + ' is sold out.' : 'This size is sold out.';
+      sw.hidden = true;
+      sw.onclick = null;
+      text.textContent = '';
+      if (!allGone) {
+        var target = null;
+        if (strengthGone) {
+          target = Array.prototype.find.call(document.querySelectorAll('.thc-strength-option'), function (b) { return !b.classList.contains('is-out'); });
+          if (target) sw.textContent = 'Shop ' + name + ' ' + target.textContent.trim().toLowerCase();
+        } else {
+          target = Array.prototype.find.call(document.querySelectorAll('.size-option'), function (b) { return !b.classList.contains('is-out'); });
+          if (target) sw.textContent = 'Switch to ' + target.textContent.trim();
+        }
+        if (target) {
+          sw.hidden = false;
+          sw.onclick = function () {
+            target.click();
+            // If that strength is out in the current size, move to a size that's in stock
+            if (document.getElementById('add-to-cart-btn').classList.contains('is-sold-out')) {
+              var size = Array.prototype.find.call(document.querySelectorAll('.size-option'), function (b) { return !b.classList.contains('is-out'); });
+              if (size) size.click();
+            }
+          };
+        }
+      }
+      var cherry = note.querySelector('[data-cherry10]');
+      if (cherry) cherry.hidden = !(allGone || (strengthGone && /10/.test(strength)));
+    }
+
     // Spooky Season: show 30%-off savings on the ATC area when a 24-pack is selected (THC only)
     function hbUpdateSpookyNote(priceCents, sizeStr) {
       var btn = document.getElementById('add-to-cart-btn');
@@ -2926,6 +3089,7 @@
         if (onetimePrice) onetimePrice.textContent = priceFormatted;
         if (dynamicPrice) dynamicPrice.textContent = priceFormatted;
         hbUpdateSpookyNote(variant.price, selected.size);
+        hbUpdateStock();
 
         // Update Subscribe & Save button price
         var subSaveBtn = document.getElementById('subscribe-save-btn');
@@ -2983,6 +3147,7 @@
               if (onetimePrice) onetimePrice.textContent = priceFormatted;
               if (dynamicPrice) dynamicPrice.textContent = priceFormatted;
               hbUpdateSpookyNote(variant.price, this.getAttribute('data-size-value') || this.textContent);
+              hbUpdateStock();
 
               // Update Subscribe & Save price
               var subSaveBtn = document.getElementById('subscribe-save-btn');
@@ -3088,6 +3253,7 @@
       if (selected.size || selected.strength) {
         updateSelectedVariant();
       }
+      hbUpdateStock();
     })();
 
     // Keep Subscribe & Save price synced with Add to Cart price
@@ -3162,6 +3328,7 @@
           if (addingLabel && addingLabel.parentNode) addingLabel.parentNode.removeChild(addingLabel);
           addingLabel = null;
           if (addToCartText) addToCartText.style.display = '';
+          hbUpdateStock();
         }
         
         const formData = new FormData(productForm);
