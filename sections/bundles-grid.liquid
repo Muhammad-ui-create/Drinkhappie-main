@@ -36,10 +36,11 @@
       {%- render 'promo-countdown', align: 'center' -%}
     </div>
 
-    {%- comment -%} Single-flavor 24-packs: one button per flavor, opens the PDP with the 24 Pack / 5MG variant selected {%- endcomment -%}
+    {%- comment -%} Single-flavor 24-packs: one button per flavor, opens the PDP with the preferred 24 Pack strength selected (f_strength), or the other strength if that one is sold out {%- endcomment -%}
     {%- if section.settings.show_24_packs -%}
       {%- assign f_handle = 'cheery-cherry,groovy-grapefruit,grateful-grape,sublime' | split: ',' -%}
       {%- assign f_color  = '#D7263D,#EE6C5E,#8E2C8C,#5E9E12' | split: ',' -%}
+      {%- assign f_strength = '5MG,10MG,10MG,5MG' | split: ',' -%}
       <div class="happie-24s">
         <p class="happie-24s__label">{{ section.settings.packs_label }}</p>
         <div class="happie-24s__row">
@@ -47,18 +48,21 @@
             {%- assign p = all_products[h] -%}
             {%- if p == empty or p == nil -%}{%- continue -%}{%- endif -%}
             {%- assign v24 = nil -%}
+            {%- assign want = f_strength[forloop.index0] | prepend: '/ ' -%}
             {%- for v in p.variants -%}
-              {%- if v.title contains '24' and v.title contains '5MG' -%}{%- assign v24 = v -%}{%- break -%}{%- endif -%}
+              {%- if v.title contains '24 Pack' and v.title contains want and v.available -%}{%- assign v24 = v -%}{%- break -%}{%- endif -%}
             {%- endfor -%}
             {%- unless v24 -%}
-              {%- for v in p.variants -%}{%- if v.title contains '24' -%}{%- assign v24 = v -%}{%- break -%}{%- endif -%}{%- endfor -%}
+              {%- for v in p.variants -%}{%- if v.title contains '24 Pack' and v.available -%}{%- assign v24 = v -%}{%- break -%}{%- endif -%}{%- endfor -%}
             {%- endunless -%}
             {%- if v24 == nil -%}{%- continue -%}{%- endif -%}
             {%- assign sale = v24.price | times: 0.7 | round -%}
+            {%- assign v24_mg = '' -%}
+            {%- if v24.title contains '10MG' -%}{%- assign v24_mg = ' 10mg' -%}{%- elsif v24.title contains '5MG' -%}{%- assign v24_mg = ' 5mg' -%}{%- endif -%}
             <a class="happie-24s__btn" style="--c:{{ f_color[forloop.index0] }}" href="{{ p.url }}?variant={{ v24.id }}">
               {%- if p.featured_image -%}<img src="{{ p.featured_image | image_url: width: 120 }}" alt="" width="40" height="40" loading="lazy">{%- endif -%}
               <span class="happie-24s__txt">
-                <span class="happie-24s__name">{{ p.title }} 24-Pack</span>
+                <span class="happie-24s__name">{{ p.title }}{{ v24_mg }} 24-Pack</span>
                 <span class="happie-24s__price">{{ sale | money }} <s>{{ v24.price | money }}</s></span>
               </span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
