@@ -60,6 +60,19 @@
     assign bogo = true
     assign sale = pr
   endif
+  # The BOGO needs 2 packs. With only 1 left, sell it at full price without the offer (30% doesn't apply here).
+  assign bogo_last = false
+  if bogo and sel_v.inventory_management == 'shopify' and sel_v.inventory_policy == 'deny' and sel_v.inventory_quantity == 1
+    assign bogo = false
+    assign bogo_last = true
+  endif
+  # How many strengths are still available
+  assign strengths_in = 0
+  for v in product.variants
+    if v.available
+      assign strengths_in = strengths_in | plus: 1
+    endif
+  endfor
   assign spooky_save = pr | minus: sale
   if per != blank
     assign per_cans = per | split: ' cans' | first | plus: 0
@@ -103,7 +116,7 @@
     <div class="bpdp__gallery">
       <div class="bpdp__gmain" style="background:{{ grad }};">
         <div class="bpdp__gbadge">{{ badge }}</div>
-        <div class="bpdp__gsave">{% if bogo %}BUY 1, GET 1 FREE · 5mg{% else %}30% OFF · Save {{ spooky_save | money }}{% endif %}</div>
+        <div class="bpdp__gsave">{% unless product.available %}SOLD OUT{% else %}{% if bogo %}BUY 1, GET 1 FREE · 5mg{% elsif bogo_last %}LAST PACK · 5mg{% else %}30% OFF · Save {{ spooky_save | money }}{% endif %}{% endunless %}</div>
         <img id="bpdpMain" src="{{ product.featured_image | image_url: width: 900 }}" alt="{{ product.title | escape }}">
       </div>
       {%- if product.images.size > 1 -%}
@@ -129,34 +142,45 @@
 
       {%- form 'product', product, class: 'bpdp__form' -%}
         <input type="hidden" name="quantity" value="{% if bogo %}2{% else %}1{% endif %}">
-        <div class="bpdp__label"><span>Strength</span><span class="bpdp__hint">{% if product.variants.size > 1 %}5mg is the lower price{% else %}{{ product.variants.first.title }} per can{% endif %}</span></div>
+        <div class="bpdp__label"><span>Strength</span><span class="bpdp__hint">{% if product.variants.size > 1 %}{% if strengths_in > 1 %}5mg is the lower price{% elsif strengths_in == 1 %}Only {{ sel_v.title }} is left{% else %}Sold out{% endif %}{% else %}{{ product.variants.first.title }} per can{% endif %}</span></div>
         <div class="bpdp__strength">
           {%- for v in product.variants -%}
-            <input class="bpdp__str-radio" type="radio" name="id" id="bpdp-v-{{ v.id }}" value="{{ v.id }}" data-price="{{ v.price }}" data-sale="{{ v.price | times: 0.7 | round }}" {% if v == product.selected_or_first_available_variant %}checked{% endif %}{% unless v.available %} disabled{% endunless %}>
-            <label class="bpdp__str-card {% if forloop.first %}bpdp__str-card--light{% else %}bpdp__str-card--dark{% endif %}" for="bpdp-v-{{ v.id }}">
-              {%- if forloop.first -%}<span class="bpdp__pop">Most Popular</span>{%- endif -%}
+            <input class="bpdp__str-radio" type="radio" name="id" id="bpdp-v-{{ v.id }}" value="{{ v.id }}" data-price="{{ v.price }}" data-sale="{{ v.price | times: 0.7 | round }}" data-stock="{% if v.inventory_management == 'shopify' and v.inventory_policy == 'deny' %}{{ v.inventory_quantity }}{% else %}-1{% endif %}" {% if v == product.selected_or_first_available_variant %}checked{% endif %}{% unless v.available %} disabled{% endunless %}>
+            <label class="bpdp__str-card {% if forloop.first %}bpdp__str-card--light{% else %}bpdp__str-card--dark{% endif %}{% unless v.available %} is-out{% endunless %}" for="bpdp-v-{{ v.id }}">
+              {%- unless v.available -%}<span class="bpdp__pop bpdp__pop--out">Sold Out</span>{%- else -%}{%- if forloop.first -%}<span class="bpdp__pop">Most Popular</span>{%- endif -%}{%- endunless -%}
               <span class="bpdp__mg">{{ v.title }}</span>
               <span class="bpdp__sdesc">{% if forloop.first %}A light social lift. Great for first-timers.{% else %}A deeper unwind. For seasoned sippers.{% endif %}</span>
             </label>
           {%- endfor -%}
         </div>
+        {%- comment -%} Live stock for the selected strength, shown at 20 or fewer {%- endcomment -%}
+        {%- assign sel_stock = -1 -%}
+        {%- if sel_v.inventory_management == 'shopify' and sel_v.inventory_policy == 'deny' -%}{%- assign sel_stock = sel_v.inventory_quantity -%}{%- endif -%}
+        <div class="bpdp__stock" data-bpdp-stock {% unless product.available and sel_stock > 0 and sel_stock <= 20 %}hidden{% endunless %}>Low stock &mdash; only <b>{{ sel_stock }}</b> left</div>
+        {%- unless product.available -%}
+        <div class="bpdp__soldnote"><b>This bundle is sold out.</b> <a href="/pages/bundles">See what's still in stock</a></div>
+        {%- endunless -%}
 
         <div class="bpdp__price">
           <span class="bpdp__now">{{ sale | money }}</span>
           {%- if bogo -%}
           <span class="bpdp__was">{{ pr | times: 2 | money }}</span>
           <span class="bpdp__savetag">2nd pack FREE · You save {{ pr | money }}</span>
+          {%- elsif bogo_last -%}
+          <span class="bpdp__savetag">Last pack</span>
           {%- else -%}
           <span class="bpdp__was">{{ pr | money }}</span>
           <span class="bpdp__savetag">You save {{ spooky_save | money }}</span>
           {%- endif -%}
         </div>
-        {%- if bogo -%}
+        {%- unless product.available -%}{%- else -%}{%- if bogo -%}
         <div class="bpdp__per">Buy one, get one free: add 2 packs and the 2nd is free in your cart · 48 cans for <s>{{ pr | times: 2 | money }}</s> {{ pr | money }} · no code needed · ends Dec 11</div>
+        {%- elsif bogo_last -%}
+        <div class="bpdp__per">Only 1 pack left, so the Buy One, Get One offer has ended.</div>
         {%- else -%}
         <div class="bpdp__per">30% off applied automatically in your cart · no code needed</div>
         {%- render 'promo-countdown' -%}
-        {%- endif -%}
+        {%- endif -%}{%- endunless -%}
         {%- if per != blank -%}<div class="bpdp__per bpdp__per--can" data-cans="{{ per_cans }}">{{ per }}</div>{%- endif -%}
 
         <button type="submit" name="add" class="bpdp__atc"{% unless product.available %} disabled{% endunless %}>
@@ -284,7 +308,17 @@
   .bpdp__str-card--dark .bpdp__mg{color:#fff;}
   .bpdp__str-card--dark .bpdp__sdesc{color:rgba(255,255,255,.92);}
   .bpdp__str-card:hover{transform:translateY(-2px);}
-  .bpdp__str-radio:checked + .bpdp__str-card{border-color:#1A1426;box-shadow:0 0 0 3px rgba(26,20,38,.2),0 10px 22px rgba(0,0,0,.16);}
+  .bpdp__str-card.is-out,.bpdp__str-card.is-out:hover{background:#ECE9EE;animation:none;color:#8b8494;cursor:not-allowed;transform:none;box-shadow:none;border-color:rgba(255,255,255,.55);}
+  .bpdp__str-card.is-out .bpdp__mg{color:#8b8494;text-decoration:line-through;}
+  .bpdp__str-card.is-out .bpdp__sdesc{color:#8b8494;}
+  .bpdp__pop--out{background:#4a4a4a;}
+  .bpdp__stock{margin:12px 0 0;font-size:14px;font-weight:600;color:#B3564D;}
+  .bpdp__stock b{font-weight:800;}
+  .bpdp__stock[hidden]{display:none;}
+  .bpdp__soldnote{margin:14px 0 0;background:#fff;border:1.5px solid #E5B8AC;border-radius:14px;padding:12px 16px;font-size:14px;color:#1A1426;}
+  .bpdp__soldnote b{color:#B3564D;}
+  .bpdp__soldnote a{color:#962F80;font-weight:700;text-decoration:underline;}
+  .bpdp__str-radio:checked + .bpdp__str-card:not(.is-out){border-color:#1A1426;box-shadow:0 0 0 3px rgba(26,20,38,.2),0 10px 22px rgba(0,0,0,.16);}
   .bpdp__str-radio:focus-visible + .bpdp__str-card{outline:2px solid #1A1426;outline-offset:2px;}
   .bpdp__mg{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;}
   .bpdp__sdesc{display:block;font-size:12px;color:#3D2F52;margin-top:3px;line-height:1.4;}
@@ -369,6 +403,8 @@
     /* Strength switch: 5mg and 10mg bundles have different prices, update the price block */
     var fmt=function(c){return '$'+(c/100).toFixed(2);};
     document.querySelectorAll('.bpdp__str-radio').forEach(function(r){r.addEventListener('change',function(){
+      var st=document.querySelector('[data-bpdp-stock]'),n0=parseInt(r.getAttribute('data-stock'),10);
+      if(st){st.hidden=!(n0>0&&n0<=20);var sb=st.querySelector('b');if(sb)sb.textContent=n0;}
       var pr=parseInt(r.getAttribute('data-price'),10),sale=parseInt(r.getAttribute('data-sale'),10);
       if(isNaN(pr)||isNaN(sale)||document.querySelector('.bpdp__price .bpdp__savetag')===null)return;
       var q=function(sel){return document.querySelector(sel);};
