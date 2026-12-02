@@ -51,20 +51,20 @@
     assign save = cap | minus: pr
   endif
 
-  # Spooky Season: 30% automatic discount on every bundle, taken off in the cart.
+  # Last Call: 40% automatic discount on every bundle (thru Dec 6), taken off in the cart.
   # Show the price the cart actually charges, with the listed price struck through.
-  assign sale = pr | times: 0.7 | round
-  # Citrus Grove Pack 5mg: Buy One Get One Free (automatic, thru Dec 11) instead of 30% off.
+  assign sale = pr | times: 0.6 | round
+  # Citrus Grove Pack 5mg: Buy One Get One Free (automatic, thru Dec 6). A single pack still gets 40% off.
   assign bogo = false
   if product.handle == 'citrus-grove-pack'
     assign bogo = true
     assign sale = pr
   endif
-  # The BOGO needs 2 packs. With only 1 left, sell it at full price without the offer (30% doesn't apply here).
+  # The BOGO needs 2 packs. With only 1 left, the 40% Last Call discount applies instead (shown as the normal sale).
   assign bogo_last = false
   if bogo and sel_v.inventory_management == 'shopify' and sel_v.inventory_policy == 'deny' and sel_v.inventory_quantity == 1
     assign bogo = false
-    assign bogo_last = true
+    assign sale = pr | times: 0.6 | round
   endif
   # How many strengths are still available
   assign strengths_in = 0
@@ -116,7 +116,7 @@
     <div class="bpdp__gallery">
       <div class="bpdp__gmain" style="background:{{ grad }};">
         <div class="bpdp__gbadge">{{ badge }}</div>
-        <div class="bpdp__gsave">{% unless product.available %}SOLD OUT{% else %}{% if bogo %}BUY 1, GET 1 FREE · 5mg{% elsif bogo_last %}LAST PACK · 5mg{% else %}30% OFF · Save {{ spooky_save | money }}{% endif %}{% endunless %}</div>
+        <div class="bpdp__gsave">{% unless product.available %}SOLD OUT{% else %}{% if bogo %}BUY 1, GET 1 FREE · 5mg{% elsif bogo_last %}LAST PACK · 5mg{% else %}40% OFF · Save {{ spooky_save | money }}{% endif %}{% endunless %}</div>
         <img id="bpdpMain" src="{{ product.featured_image | image_url: width: 900 }}" alt="{{ product.title | escape }}">
       </div>
       {%- if product.images.size > 1 -%}
@@ -145,7 +145,7 @@
         <div class="bpdp__label"><span>Strength</span><span class="bpdp__hint">{% if product.variants.size > 1 %}{% if strengths_in > 1 %}5mg is the lower price{% elsif strengths_in == 1 %}Only {{ sel_v.title }} is left{% else %}Sold out{% endif %}{% else %}{{ product.variants.first.title }} per can{% endif %}</span></div>
         <div class="bpdp__strength">
           {%- for v in product.variants -%}
-            <input class="bpdp__str-radio" type="radio" name="id" id="bpdp-v-{{ v.id }}" value="{{ v.id }}" data-price="{{ v.price }}" data-sale="{{ v.price | times: 0.7 | round }}" data-stock="{% if v.inventory_management == 'shopify' and v.inventory_policy == 'deny' %}{{ v.inventory_quantity }}{% else %}-1{% endif %}" {% if v == product.selected_or_first_available_variant %}checked{% endif %}{% unless v.available %} disabled{% endunless %}>
+            <input class="bpdp__str-radio" type="radio" name="id" id="bpdp-v-{{ v.id }}" value="{{ v.id }}" data-price="{{ v.price }}" data-sale="{{ v.price | times: 0.6 | round }}" data-stock="{% if v.inventory_management == 'shopify' and v.inventory_policy == 'deny' %}{{ v.inventory_quantity }}{% else %}-1{% endif %}" {% if v == product.selected_or_first_available_variant %}checked{% endif %}{% unless v.available %} disabled{% endunless %}>
             <label class="bpdp__str-card {% if forloop.first %}bpdp__str-card--light{% else %}bpdp__str-card--dark{% endif %}{% unless v.available %} is-out{% endunless %}" for="bpdp-v-{{ v.id }}">
               {%- unless v.available -%}<span class="bpdp__pop bpdp__pop--out">Sold Out</span>{%- else -%}{%- if forloop.first -%}<span class="bpdp__pop">Most Popular</span>{%- endif -%}{%- endunless -%}
               <span class="bpdp__mg">{{ v.title }}</span>
@@ -174,11 +174,11 @@
           {%- endif -%}
         </div>
         {%- unless product.available -%}{%- else -%}{%- if bogo -%}
-        <div class="bpdp__per">Buy one, get one free: add 2 packs and the 2nd is free in your cart · 48 cans for <s>{{ pr | times: 2 | money }}</s> {{ pr | money }} · no code needed · ends Dec 11</div>
+        <div class="bpdp__per">Buy one, get one free: add 2 packs and the 2nd is free in your cart · 48 cans for <s>{{ pr | times: 2 | money }}</s> {{ pr | money }} · no code needed · ends Dec 6</div>
         {%- elsif bogo_last -%}
         <div class="bpdp__per">Only 1 pack left, so the Buy One, Get One offer has ended.</div>
         {%- else -%}
-        <div class="bpdp__per">30% off applied automatically in your cart · no code needed</div>
+        <div class="bpdp__per">40% off applied automatically in your cart · no code needed · final orders Dec 6</div>
         {%- render 'promo-countdown' -%}
         {%- endif -%}{%- endunless -%}
         {%- if per != blank -%}<div class="bpdp__per bpdp__per--can" data-cans="{{ per_cans }}">{{ per }}</div>{%- endif -%}
@@ -260,7 +260,7 @@
             <div class="bpdp-explore__tag">{{ ex_tags[i] }}</div>
             <div class="bpdp-explore__name">{{ ex_names[i] }}</div>
             {%- assign ex_cents = ex_now[i] | remove: '$' | times: 100 | round -%}
-            {%- assign ex_sale = ex_cents | times: 0.7 | round -%}
+            {%- assign ex_sale = ex_cents | times: 0.6 | round -%}
             {%- if eh == 'citrus-grove-pack' -%}
             <div class="bpdp-explore__price">Buy 1, get 1 free · {{ ex_cents | money }} <s>{{ ex_cents | times: 2 | money }}</s></div>
             {%- else -%}

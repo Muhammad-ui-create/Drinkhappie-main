@@ -79,13 +79,13 @@
       <!-- Tab Switcher -->
       {%- if collection_2 != blank -%}
         <div class="best-sellers__tabs">
-          {%- comment -%} Bundles tab (30% auto discount, Holiday sale) — remove after Dec 11 {%- endcomment -%}
+          {%- comment -%} Bundles tab (40% Last Call auto discount) — remove after Dec 6 {%- endcomment -%}
           <button
             class="best-sellers__tab best-sellers__tab--bundles"
             :class="{ 'best-sellers__tab--bundles-active': activeTab === 'bundles' }"
             @click="activeTab = 'bundles'"
           >
-            Bundles <span class="best-sellers__tab-deal">30% OFF</span>
+            Bundles <span class="best-sellers__tab-deal">40% OFF</span>
           </button>
           <button
             class="best-sellers__tab"
@@ -102,11 +102,11 @@
             {{ collection_2_label | default: collection_2.title | default: 'Fungi Fusion' }}
           </button>
         </div>
-        <p class="best-sellers__promo-note">&#127873; Holiday Sale: <strong>30% off every bundle and 24-pack</strong>, applied automatically at checkout. Ends Dec 11.</p>
+        <p class="best-sellers__promo-note">&#127873; Last Call: <strong>40% off every Happie hemp seltzer</strong>, applied automatically at checkout. Final orders Dec 6.</p>
       {%- endif -%}
     </div>
 
-    <!-- Bundles carousel (30% off promo) -->
+    <!-- Bundles carousel (40% off Last Call) -->
     {%- if collection_2 != blank -%}
       <div
         class="best-sellers__products-wrapper"
@@ -181,7 +181,7 @@
                   assign hb_img = all_products[handle].featured_image | image_url: width: 700
                 endif
                 assign hb_now_cents = hb_b_now[i] | times: 100 | round
-                assign hb_sale_cents = hb_now_cents | times: 0.7 | round
+                assign hb_sale_cents = hb_now_cents | times: 0.6 | round
                 assign hb_save_cents = hb_now_cents | minus: hb_sale_cents
                 assign hb_bogo = false
                 if handle == 'citrus-grove-pack'
@@ -192,7 +192,7 @@
                 <div class="best-sellers__card best-sellers__card--bundle">
                   <a href="/products/{{ handle }}" class="best-sellers__card-link">
                     <div class="best-sellers__card-image">
-                      <span class="best-sellers__badge best-sellers__badge--spooky">{% if hb_bogo %}BOGO FREE{% else %}30% OFF{% endif %}</span>
+                      <span class="best-sellers__badge best-sellers__badge--spooky">{% if hb_bogo %}BOGO FREE{% else %}40% OFF{% endif %}</span>
                       <img
                         src="{{ hb_img }}"
                         alt="{{ hb_b_name[i] | escape }} bundle"
@@ -212,7 +212,7 @@
                       {%- else -%}
                       <p class="best-sellers__product-tagline">{{ hb_b_cans[i] }} cans &middot; save {{ hb_save_cents | money }}</p>
                       <div class="best-sellers__price-row">
-                        <span class="best-sellers__price-label">30% off, applied automatically</span>
+                        <span class="best-sellers__price-label">40% off, applied automatically</span>
                         <span class="best-sellers__price">From {{ hb_sale_cents | money }} <s class="best-sellers__price-was">{{ hb_now_cents | money }}</s></span>
                       {%- endif -%}
                       </div>

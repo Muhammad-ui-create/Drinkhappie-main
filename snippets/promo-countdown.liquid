@@ -1,19 +1,19 @@
 {%- comment -%}
-  Live countdown to the end of the 30% off 24-packs & bundles sale.
-  Ends Dec 11 2026, 11:59 pm Central (= 2026-12-12T05:59:00Z), the same time as both
+  Live countdown to the end of the 40% off Last Call sale (all hemp seltzer).
+  Ends Dec 6 2026, 11:59 pm Central (= 2026-12-07T05:59:00Z), the same time as the
   automatic discounts. The timer hides itself when the sale is over, and is not rendered
   at all on page loads after the end time.
   Usage: {% render 'promo-countdown' %}  or  {% render 'promo-countdown', align: 'center' %}
 {%- endcomment -%}
 {%- liquid
-  assign pc_end_iso = '2026-12-12T05:59:00Z'
-  assign pc_end_ts = 1797055140
+  assign pc_end_iso = '2026-12-07T05:59:00Z'
+  assign pc_end_ts = 1796623140
   assign pc_now_ts = 'now' | date: '%s' | plus: 0
   assign pc_align = align | default: 'left'
 -%}
 {%- if pc_now_ts < pc_end_ts -%}
   <div class="hb-countdown hb-countdown--{{ pc_align }}" data-hb-countdown="{{ pc_end_iso }}" role="timer" aria-live="off" hidden>
-    <span class="hb-countdown__label">&#127873; Holiday Sale ends in</span>
+    <span class="hb-countdown__label">&#127873; Last Call ends in</span>
     <span class="hb-countdown__clock">
       <span class="hb-countdown__unit" data-days><b data-u="d">00</b><i>days</i></span>
       <span class="hb-countdown__sep" data-days>:</span>

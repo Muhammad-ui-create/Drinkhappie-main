@@ -55,7 +55,7 @@
               {%- for v in p.variants -%}{%- if v.title contains '24 Pack' and v.available -%}{%- assign v24 = v -%}{%- break -%}{%- endif -%}{%- endfor -%}
             {%- endunless -%}
             {%- if v24 == nil -%}{%- continue -%}{%- endif -%}
-            {%- assign sale = v24.price | times: 0.7 | round -%}
+            {%- assign sale = v24.price | times: 0.6 | round -%}
             {%- assign v24_mg = '' -%}
             {%- if v24.title contains '10MG' -%}{%- assign v24_mg = ' 10mg' -%}{%- elsif v24.title contains '5MG' -%}{%- assign v24_mg = ' 5mg' -%}{%- endif -%}
             <a class="happie-24s__btn" style="--c:{{ f_color[forloop.index0] }}" href="{{ p.url }}?variant={{ v24.id }}">
@@ -117,10 +117,10 @@
             <h3 class="happie-bundle-card__name">{{ b_name[i] }}</h3>
             <p class="happie-bundle-card__tag">{{ b_tag[i] }}</p>
             <div class="happie-bundle-card__priceline">
-              {%- comment -%} Show the price the cart actually charges (30% auto discount on the bundle price) {%- endcomment -%}
+              {%- comment -%} Show the price the cart actually charges (40% Last Call auto discount on the bundle price) {%- endcomment -%}
               {%- assign b_now_cents = b_now[i] | times: 100 | round -%}
               {%- if b_best -%}{%- assign b_now_cents = b_best.price -%}{%- endif -%}
-              {%- assign b_sale_cents = b_now_cents | times: 0.7 | round -%}
+              {%- assign b_sale_cents = b_now_cents | times: 0.6 | round -%}
               {%- assign b_save_cents = b_now_cents | minus: b_sale_cents -%}
               {%- assign b_only = '' -%}
               {%- if b_avail_count == 1 and bp.variants.size > 1 -%}{%- assign b_only = b_best.title | remove: ' ' -%}{%- endif -%}
@@ -139,7 +139,7 @@
               {%- else -%}
               <span class="happie-bundle-card__now">{% if b_mixed or b_found == false %}From {% endif %}{{ b_sale_cents | money }}</span>
               <span class="happie-bundle-card__was">{{ b_now_cents | money }}</span>
-              <span class="happie-bundle-card__save">{% if b_only != blank %}{{ b_only }} &mdash; {% endif %}Save {{ b_save_cents | money }}, 30% off auto-applied</span>
+              <span class="happie-bundle-card__save">{% if b_only != blank %}{{ b_only }} &mdash; {% endif %}Save {{ b_save_cents | money }}, 40% off auto-applied</span>
               {%- endif -%}
             </div>
             <span class="happie-bundle-card__cta">{% if b_sold_out %}Sold out{% else %}Shop bundle{% endif %}
@@ -205,7 +205,7 @@
     { "type": "textarea", "id": "subheading", "label": "Subheading", "default": "Curated multi-packs of our best-selling THC seltzers — mix your favorite flavors and save 5% on every bundle." },
     { "type": "header", "content": "Single-flavor 24-packs" },
     { "type": "checkbox", "id": "show_24_packs", "label": "Show 24-pack flavor buttons", "default": true },
-    { "type": "text", "id": "packs_label", "label": "24-pack row label", "default": "Just want one flavor? Grab a 24-pack — also 30% off" },
+    { "type": "text", "id": "packs_label", "label": "24-pack row label", "default": "Just want one flavor? Grab a 24-pack — also 40% off" },
     { "type": "header", "content": "Card links" },
     { "type": "text", "id": "bundle_link_base", "label": "Bundle link base URL", "info": "Each card links to this base + the bundle handle (+ suffix). Point at the live bundle pages once published.", "default": "/products/" },
     { "type": "text", "id": "bundle_link_suffix", "label": "Link suffix" },
