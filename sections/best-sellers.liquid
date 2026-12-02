@@ -22,6 +22,17 @@
   if collection_2 != blank
     assign hb_default_tab = 'bundles'
   endif
+  # Last Call: if every bundle is sold out, open on the products tab instead
+  assign hb_any_bundle = false
+  for hb_h in hb_b_handle
+    if all_products[hb_h].available
+      assign hb_any_bundle = true
+      break
+    endif
+  endfor
+  if hb_any_bundle == false
+    assign hb_default_tab = 'collection1'
+  endif
 -%}
 
 <section
@@ -187,12 +198,16 @@
                 if handle == 'citrus-grove-pack'
                   assign hb_bogo = true
                 endif
+                assign hb_soldout = false
+                unless all_products[handle].available
+                  assign hb_soldout = true
+                endunless
               -%}
               <div class="best-sellers__carousel-slide">
-                <div class="best-sellers__card best-sellers__card--bundle">
+                <div class="best-sellers__card best-sellers__card--bundle{% if hb_soldout %} best-sellers__card--soldout{% endif %}">
                   <a href="/products/{{ handle }}" class="best-sellers__card-link">
                     <div class="best-sellers__card-image">
-                      <span class="best-sellers__badge best-sellers__badge--spooky">{% if hb_bogo %}BOGO FREE{% else %}40% OFF{% endif %}</span>
+                      {%- if hb_soldout -%}<span class="best-sellers__badge best-sellers__badge--soldout">SOLD OUT</span>{%- else -%}<span class="best-sellers__badge best-sellers__badge--spooky">{% if hb_bogo %}BOGO FREE{% else %}40% OFF{% endif %}</span>{%- endif -%}
                       <img
                         src="{{ hb_img }}"
                         alt="{{ hb_b_name[i] | escape }} bundle"
@@ -219,7 +234,7 @@
                     </div>
                   </a>
                   <div class="best-sellers__card-actions">
-                    <a href="/products/{{ handle }}" class="best-sellers__shop-now-btn best-sellers__shop-now-btn--spooky">SHOP BUNDLE</a>
+                    {%- if hb_soldout -%}<span class="best-sellers__shop-now-btn best-sellers__shop-now-btn--soldout" aria-disabled="true">SOLD OUT</span>{%- else -%}<a href="/products/{{ handle }}" class="best-sellers__shop-now-btn best-sellers__shop-now-btn--spooky">SHOP BUNDLE</a>{%- endif -%}
                   </div>
                 </div>
               </div>
@@ -1060,6 +1075,12 @@
     background: #1A1A1A;
     color: #FFFFFF;
   }
+
+  /* Last Call: sold-out bundle cards */
+  #best-sellers-{{ section.id }} .best-sellers__card--soldout .best-sellers__product-image { filter: grayscale(1); opacity: .55; }
+  #best-sellers-{{ section.id }} .best-sellers__card--soldout .best-sellers__price-row { opacity: .5; }
+  #best-sellers-{{ section.id }} .best-sellers__shop-now-btn--soldout,
+  #best-sellers-{{ section.id }} .best-sellers__shop-now-btn--soldout:hover { background: #9A9A9A !important; color: #FFFFFF !important; border-color: #9A9A9A !important; cursor: not-allowed; pointer-events: none; }
 
   #best-sellers-{{ section.id }} .best-sellers__placeholder-image {
     width: 100%;
