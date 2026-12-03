@@ -1,0 +1,20 @@
+{
+  "sections": {
+    "bulk_freight": {
+      "type": "bulk-freight",
+      "settings": {
+        "product_handle": "happie-5mg-bulk-freight",
+        "image": "shopify://shop_images/DrinkHappieVarietyPack-min.jpg",
+        "eyebrow": "🚚 Bulk Freight · 40% Off",
+        "heading": "Happie 5mg, by the pallet.",
+        "subheading": "500, 700 or 900 cans of our 5mg hemp seltzer at 40% off, shipped straight to you by LTL freight. Every order is a mix of all four flavors.",
+        "tiers_label": "Pick your pallet",
+        "unavailable_label": "Opening soon",
+        "fine_print": "Each 12oz can contains 5mg hemp-derived delta-9 THC. For adults 21+ only. Do not drive after drinking. Flavor mix is based on available stock. Limited quantities, final orders December 6.",
+        "padding_top": 120,
+        "padding_bottom": 70
+      }
+    }
+  },
+  "order": ["bulk_freight"]
+}
