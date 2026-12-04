@@ -4,8 +4,8 @@
   Freight Order" products (500 / 700 / 900 cans each) that ship by LTL from eLogix. Prices, compare-at prices and availability are read
   live from the product, so stock changes need no theme edit. While the product
   is a draft or a size is out of stock, its button shows the unavailable label.
-  Order buttons go straight to checkout (/cart/<variant>:1) and stay locked
-  until the 21+ box is ticked.
+  Order buttons go straight to checkout (/cart/<variant>:1). No extra 21+ box:
+  the site-wide age gate already covers it.
 {%- endcomment -%}
 
 {%- liquid
@@ -50,7 +50,7 @@
       </div>
     </div>
 
-    <div class="happie-bulk__tiers is-locked" id="HappieBulkTiers-{{ section.id }}">
+    <div class="happie-bulk__tiers" id="HappieBulkTiers-{{ section.id }}">
       <h2 class="happie-bulk__label">{{ section.settings.tiers_label }}</h2>
       {%- for strength in bf_strengths -%}
         {%- liquid
@@ -115,8 +115,6 @@
           </div>
         </div>
       {%- endfor -%}
-      <label class="happie-bulk__age"><input type="checkbox" data-bulk-age> I am 21 or older</label>
-      <p class="happie-bulk__agehint" data-bulk-hint>Confirm your age to order.</p>
     </div>
 
     <div class="happie-bulk__how">
@@ -128,18 +126,6 @@
     <p class="happie-bulk__fine">{{ section.settings.fine_print }}</p>
   </div>
 </section>
-
-<script>
-  (function () {
-    var root = document.getElementById('HappieBulkTiers-{{ section.id }}');
-    if (!root) return;
-    var box = root.querySelector('[data-bulk-age]'), hint = root.querySelector('[data-bulk-hint]');
-    box.addEventListener('change', function () {
-      root.classList.toggle('is-locked', !box.checked);
-      hint.textContent = box.checked ? 'Thanks! Choose your pallet above.' : 'Confirm your age to order.';
-    });
-  })();
-</script>
 
 <style>
   .happie-bulk{background:linear-gradient(140deg,#5c1a4f 0%,#962F80 50%,#d86aa6 100%);padding-left:20px;padding-right:20px;font-family:'Poppins','Segoe UI',system-ui,-apple-system,sans-serif;color:#2B2130;}
@@ -173,10 +159,6 @@
   .happie-bulk__order:hover{background:#45a3ad;}
   .happie-bulk__tier.is-mid .happie-bulk__order{background:#962F80;}
   .happie-bulk__order.is-off,.happie-bulk__tier.is-mid .happie-bulk__order.is-off{background:#bdb6c1;cursor:default;}
-  .happie-bulk__tiers.is-locked .happie-bulk__order{opacity:.38;pointer-events:none;}
-  .happie-bulk__age{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px auto 0;font-size:15px;font-weight:700;cursor:pointer;}
-  .happie-bulk__age input{width:20px;height:20px;accent-color:#962F80;cursor:pointer;}
-  .happie-bulk__agehint{text-align:center;font-size:12.5px;color:#7a7280;margin:6px 0 0;}
   .happie-bulk__how{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:clamp(24px,4vw,40px);background:#FBF6FA;border-top:1px solid #EEE6EE;}
   .happie-bulk__how b{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#962F80;color:#fff;font-size:14px;margin-bottom:8px;}
   .happie-bulk__how h3{font-size:15px;font-weight:800;margin:0;}
