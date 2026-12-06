@@ -1,7 +1,7 @@
 {%- comment -%}
   Happie Bulk Freight (LTL) landing section
   Sells the "Happie 5mg Bulk Freight Order" and (optional) "Happie 10mg Bulk
-  Freight Order" products (500 / 700 / 900 cans each) that ship by LTL from eLogix. Prices, compare-at prices and availability are read
+  Freight Order" products (312 / 500 / 700 / 900 cans each) that ship by LTL from eLogix. Prices, compare-at prices and availability are read
   live from the product, so stock changes need no theme edit. While the product
   is a draft or a size is out of stock, its button shows the unavailable label.
   Order buttons go straight to checkout (/cart/<variant>:1). No extra 21+ box:
@@ -25,7 +25,7 @@
   if bf_product != blank and bf_product.id != blank
     assign bf_live = true
   endif
-  assign bf_sizes = '500,700,900' | split: ','
+  assign bf_sizes = '312,500,700,900' | split: ','
   assign bf_strengths = '5,10' | split: ','
 -%}
 
@@ -56,13 +56,13 @@
         {%- liquid
           if strength == '10'
             assign sp = bf_product_10
-            assign sp_now = '150000,210000,270000' | split: ','
-            assign sp_was = '250000,350000,450000' | split: ','
+            assign sp_now = '93600,150000,210000,270000' | split: ','
+            assign sp_was = '156000,250000,350000,450000' | split: ','
             assign sp_mix = section.settings.mix_10
           else
             assign sp = bf_product
-            assign sp_now = '137500,192500,247500' | split: ','
-            assign sp_was = '229167,320833,412500' | split: ','
+            assign sp_now = '85800,137500,192500,247500' | split: ','
+            assign sp_was = '143000,229167,320833,412500' | split: ','
             assign sp_mix = section.settings.mix_5
           endif
           assign sp_live = false
@@ -99,7 +99,7 @@
                 assign per_can = now_cents | divided_by: size_n
                 assign save_cents = was_cents | minus: now_cents
               -%}
-              <div class="happie-bulk__tier{% if forloop.index == 2 %} is-mid{% endif %}">
+              <div class="happie-bulk__tier{% if forloop.index == 3 %} is-mid{% endif %}">
                 <div class="happie-bulk__cans">{{ size }}<small>cans{% if bf_show_10 %} &middot; {{ strength }}mg{% endif %}</small></div>
                 <div class="happie-bulk__cases">about {{ size_n | divided_by: 24.0 | round }} cases of 24</div>
                 <div class="happie-bulk__price">{{ now_cents | money_without_trailing_zeros }}{% if was_cents > now_cents %}<s>{{ was_cents | money_without_trailing_zeros }}</s>{% endif %}</div>
@@ -118,7 +118,7 @@
     </div>
 
     <div class="happie-bulk__how">
-      <div><b>1</b><h3>Order online</h3><p>Pick 500, 700 or 900 cans and check out. Add any flavor preferences in the order notes.</p></div>
+      <div><b>1</b><h3>Order online</h3><p>Pick 312, 500, 700 or 900 cans and check out. Add any flavor preferences in the order notes.</p></div>
       <div><b>2</b><h3>We call to schedule</h3><p>Within 1 business day we confirm your delivery address and whether you need a liftgate, then book the freight.</p></div>
       <div><b>3</b><h3>It arrives by LTL</h3><p>Your cans ship palletized from our warehouse by LTL freight carrier.</p></div>
     </div>
@@ -144,7 +144,8 @@
   .happie-bulk__strength + .happie-bulk__strength{margin-top:34px;padding-top:28px;border-top:1px dashed #EEE6EE;}
   .happie-bulk__sname{font-size:22px;font-weight:900;color:#5c1a4f;text-align:center;margin:18px 0 0;}
   .happie-bulk__sname span{display:block;font-size:13px;font-weight:600;color:#7a7280;margin-top:4px;}
-  .happie-bulk__grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px;}
+  .happie-bulk__grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px;}
+  @media (max-width: 1100px){.happie-bulk__grid{grid-template-columns:repeat(2,1fr)}}
   .happie-bulk__tier{border:2px solid #EEE6EE;border-radius:20px;padding:24px 20px 20px;text-align:center;display:flex;flex-direction:column;transition:border-color .18s ease,transform .18s ease;}
   .happie-bulk__tier:hover{border-color:#50B2BD;transform:translateY(-2px);}
   .happie-bulk__tier.is-mid{border-color:#962F80;}
@@ -185,7 +186,7 @@
     { "type": "image_picker", "id": "image", "label": "Hero image" },
     { "type": "text", "id": "eyebrow", "label": "Eyebrow pill", "default": "🚚 Bulk Freight · 40% Off" },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Happie 5mg, by the pallet." },
-    { "type": "textarea", "id": "subheading", "label": "Subheading", "default": "500, 700 or 900 cans of our 5mg hemp seltzer at 40% off, shipped straight to you by LTL freight. Every order is a mix of all four flavors." },
+    { "type": "textarea", "id": "subheading", "label": "Subheading", "default": "312, 500, 700 or 900 cans of our 5mg hemp seltzer at 40% off, shipped straight to you by LTL freight. Every order is a mix of all four flavors." },
     { "type": "text", "id": "tiers_label", "label": "Sizes label", "default": "Pick your pallet" },
     { "type": "text", "id": "unavailable_label", "label": "Button label while not on sale", "default": "Opening soon" },
     { "type": "textarea", "id": "fine_print", "label": "Fine print", "default": "Each 12oz can contains 5mg hemp-derived delta-9 THC. For adults 21+ only. Do not drive after drinking. Flavor mix is based on available stock. Limited quantities, final orders December 6." },
